@@ -1,0 +1,28 @@
+# Gradle / Android
+build/
+.gradle/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+
+# 产物
+*.apk
+*.aab
+*.idsig
+shots/
+deepseek-native.apk
+deepseek-compose-client.apk
+.tmp/
+
+# 签名
+keystore.jks
+*.jks
+*.keystore
+
+# 系统
+.DS_Store
+Thumbs.db
