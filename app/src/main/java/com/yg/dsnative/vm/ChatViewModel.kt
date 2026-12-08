@@ -18,8 +18,11 @@ import com.yg.dsnative.net.ChatRequest
 import com.yg.dsnative.net.ChatTurn
 import com.yg.dsnative.net.ToolCall
 import com.yg.dsnative.net.WebSearch
+import com.yg.dsnative.data.DeepSeekImporter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.UUID
 
@@ -116,6 +119,95 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             currentId = next?.id ?: UUID.randomUUID().toString()
             messages = next?.messages.orEmpty()
         }
+    }
+
+    // ------------------------------------------------------------- 导入历史
+
+    /** 正在解析/导入（用于进度弹窗） */
+    var importing by mutableStateOf(false)
+        private set
+
+    /** 导入结果提示，非空时弹窗展示 */
+    var importMessage by mutableStateOf<String?>(null)
+        private set
+
+    /** 是否提供「覆盖导入」（存在同 id 会话时才开） */
+    var importOfferOverwrite by mutableStateOf(false)
+        private set
+
+    private var lastParsed: List<Session> = emptyList()
+
+    /** 从选中的 Uri（DeepSeek 官方导出 zip 或单个会话 JSON）导入历史 */
+    fun importFromUri(ctx: Context, uri: Uri) {
+        if (importing) return
+        importing = true
+        viewModelScope.launch {
+            val parsed = withContext(Dispatchers.IO) {
+                runCatching { DeepSeekImporter.parse(ctx, uri) }
+                    .getOrElse { com.yg.dsnative.data.ParsedExport(emptyList(), it.message ?: "导入失败") }
+            }
+            importing = false
+            if (parsed.error != null) {
+                importOfferOverwrite = false
+                importMessage = parsed.error
+            } else {
+                lastParsed = parsed.sessions
+                val (imported, skipped) = mergeSessions(parsed.sessions, overwrite = false)
+                importOfferOverwrite = skipped > 0
+                importMessage = buildString {
+                    append("成功新增 $imported 个会话")
+                    if (skipped > 0) append("，跳过 $skipped 个（已存在同名 id）")
+                    val total = parsed.sessions.size
+                    if (imported == 0 && skipped == 0) append("，文件里没有可导入的对话")
+                    else append("。共解析到 $total 个会话。")
+                }
+            }
+        }
+    }
+
+    /** 用上次解析结果覆盖同 id 会话 */
+    fun overwriteImport() {
+        if (lastParsed.isEmpty()) return
+        val (imported, _) = mergeSessions(lastParsed, overwrite = true)
+        importOfferOverwrite = false
+        importMessage = "已覆盖导入 $imported 个会话。"
+    }
+
+    fun dismissImport() {
+        importMessage = null
+        importOfferOverwrite = false
+    }
+
+    private fun mergeSessions(parsed: List<Session>, overwrite: Boolean): Pair<Int, Int> {
+        var imported = 0
+        var skipped = 0
+        val list = sessions.toMutableList()
+        parsed.forEach { s ->
+            val idx = list.indexOfFirst { it.id == s.id }
+            when {
+                idx < 0 -> {
+                    list.add(s)
+                    imported++
+                }
+                overwrite -> {
+                    list[idx] = s
+                    imported++
+                }
+                else -> skipped++
+            }
+        }
+        if (imported > 0) {
+            sessions = list.sortedByDescending { it.updatedAt }
+            sessionStore.save(sessions)
+            // 当前是一张空白新对话时，顺手打开刚导入的最新一条，导入后立刻能看到
+            if (messages.isEmpty()) {
+                sessions.maxByOrNull { it.updatedAt }?.let {
+                    currentId = it.id
+                    messages = it.messages
+                }
+            }
+        }
+        return imported to skipped
     }
 
     fun renameSession(id: String, title: String) {

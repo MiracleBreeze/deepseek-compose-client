@@ -1,6 +1,8 @@
 package com.yg.dsnative.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -59,9 +62,13 @@ import com.yg.dsnative.vm.Session
 @Composable
 fun Sidebar(vm: ChatViewModel, width: Dp, onOpenSettings: () -> Unit) {
     val ds = LocalDs.current
+    val ctx = LocalContext.current
     var menuFor by remember { mutableStateOf<String?>(null) }
     var renameFor by remember { mutableStateOf<Session?>(null) }
     var renameText by remember { mutableStateOf("") }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importFromUri(ctx, uri)
+    }
 
     Column(
         modifier = Modifier
@@ -133,6 +140,19 @@ fun Sidebar(vm: ChatViewModel, width: Dp, onOpenSettings: () -> Unit) {
                     style = DsType.bodySmall,
                     color = ds.textTertiary,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 12.dp),
+                )
+                Text(
+                    "＋ 导入历史",
+                    style = DsType.bodySmall,
+                    color = ds.accent,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable {
+                            importLauncher.launch(
+                                arrayOf("application/zip", "application/json", "text/plain", "*/*")
+                            )
+                        }
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
                 )
             }
             groups.forEach { g ->

@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yg.dsnative.ui.ChatScreen
 import com.yg.dsnative.ui.DsTheme
+import com.yg.dsnative.ui.ImportHistoryDialog
 import com.yg.dsnative.ui.LocalDs
 import com.yg.dsnative.ui.SettingsScreen
 import com.yg.dsnative.vm.ChatViewModel
@@ -57,6 +58,7 @@ class MainActivity : ComponentActivity() {
                     if (showSettings) {
                         SettingsScreen(vm = vm, onClose = { showSettings = false })
                     }
+                    ImportHistoryDialog(vm = vm)
                 }
             }
         }

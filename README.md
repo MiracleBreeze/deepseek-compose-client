@@ -39,6 +39,7 @@
 ### 会话
 
 - 多会话持久化（`files/sessions.json`，含附件 base64）
+- **导入历史**：读取 DeepSeek 官方导出的 zip（`user.json` + `chat_session_index.json` + 会话 JSON），把 `REQUEST/RESPONSE/THINKING` 片段还原成正文与思考块；入口在「设置 → 数据 → 导入历史」，侧栏空状态也可直接导入；同名会话可跳过或覆盖
 - 分组：置顶 / 今天 / 昨天 / 30 天内 / 更早
 - 搜索标题与正文、长按置顶 / 重命名 / 删除
 - 流式输出、中断生成、重新生成
@@ -141,6 +142,7 @@ app/src/main/java/com/yg/dsnative/
 │   ├── Models.kt            Provider / ProviderKind / Effort
 │   ├── SettingsStore.kt     SharedPreferences + Compose State
 │   ├── Attachments.kt       图片压缩 / 文本读取 / base64
+│   ├── DeepSeekImporter.kt  DeepSeek 官方导出 zip 解析（导入历史）
 │   └── PromptPreset.kt      内置预设
 ├── net/
 │   ├── Api.kt               三协议 SSE 客户端
@@ -152,6 +154,7 @@ app/src/main/java/com/yg/dsnative/
 │   ├── SettingsScreen.kt    整页设置（4 个子页）
 │   ├── Markdown.kt          Markdown 解析渲染 + 纯文本转换
 │   ├── ShareCard.kt         离屏渲染分享图
+│   ├── ImportHistory.kt     导入历史的结果弹窗
 │   ├── icons/Icons.kt       14 个手绘细线图标
 │   └── anim/Indicators.kt   思考环 / 脉冲点 / 扫光 / 语音波形
 └── vm/

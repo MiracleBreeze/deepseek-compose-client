@@ -1,6 +1,8 @@
 package com.yg.dsnative.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -135,6 +138,10 @@ fun SettingsScreen(vm: ChatViewModel, onClose: () -> Unit) {
 @Composable
 private fun RootPage(vm: ChatViewModel, onClose: () -> Unit, go: (Page) -> Unit) {
     val store = vm.store
+    val ctx = LocalContext.current
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importFromUri(ctx, uri)
+    }
     SectionLabel("账户")
     Group {
         NavRow({ c -> IcUser(18.dp, c) }, "供应商与模型", store.activeProvider.label) { go(Page.PROVIDERS) }
@@ -149,6 +156,12 @@ private fun RootPage(vm: ChatViewModel, onClose: () -> Unit, go: (Page) -> Unit)
             go(Page.ADVANCED)
         }
         NavRow({ c -> IcChat(18.dp, c) }, "提示词预设", "${store.presets.size} 个") { go(Page.PRESETS) }
+    }
+    SectionLabel("数据")
+    Group {
+        NavRow({ c -> IcDatabase(18.dp, c) }, "导入历史", "DeepSeek 导出 zip") {
+            importLauncher.launch(arrayOf("application/zip", "application/json", "text/plain", "*/*"))
+        }
     }
     SectionLabel("联网")
     Group {
@@ -171,7 +184,7 @@ private fun RootPage(vm: ChatViewModel, onClose: () -> Unit, go: (Page) -> Unit)
     }
     SectionLabel("关于")
     Group {
-        NavRow({ c -> IcInfo(18.dp, c) }, "版本", "2.3.0") { }
+        NavRow({ c -> IcInfo(18.dp, c) }, "版本", com.yg.dsnative.BuildConfig.VERSION_NAME) { }
         NavRow({ c -> IcInfo(18.dp, c) }, "服务协议", "") { onClose() }
     }
 }

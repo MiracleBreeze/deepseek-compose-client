@@ -13,8 +13,8 @@ android {
         applicationId = "com.yg.dsnative"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = 4
+        versionName = "2.2.0"
     }
 
     // 签名：仓库里放 keystore.jks（或用 RELEASE_KEYSTORE 环境变量指定）就用自己的，
